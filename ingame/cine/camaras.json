@@ -67,6 +67,27 @@
       "mid": "lobosgmidcbb741",
       "bot": "lobosgadc352e0f",
       "support": "lobosgsup8df280"
+    },
+    "LOBOS GRISES": {
+      "top": "lobosgtop86b7b0",
+      "jungle": "lobosgjg9f8576",
+      "mid": "lobosgmid7256f2",
+      "bot": "lobosgadc6283c7",
+      "support": "lobosgsup924733"
+    },
+    "NUTRIAS": {
+      "top": "nutriatopfb9150",
+      "jungle": "nutriajgb0ba8e",
+      "mid": "nutriamida1b36a",
+      "bot": "nutriaadc9e216d",
+      "support": "nutriasupac9f90"
+    },
+    "NUTRIAS FC": {
+      "top": "nutriatoped82b5",
+      "jungle": "nutriajgcb3db5",
+      "mid": "nutriamiddab870",
+      "bot": "nutriaadc3bfd9b",
+      "support": "nutriasup3f9d9c"
     }
   }
 }

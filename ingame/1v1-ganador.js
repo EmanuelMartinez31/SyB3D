@@ -1,9 +1,10 @@
 // ============================================================================
-// 1 VS 1: QUIÉN GANA LA PARTIDA
+// 1 VS 1 y 2 VS 2: QUIÉN GANA LA PARTIDA
 //
 // En la Grieta la partida termina cuando cae un nexo, y de eso ya se encarga
-// detectGameWinner. En el Abismo no hay nexo: la partida se gana con la
-// PRIMERA de las tres reglas (primera torre, primeros 100 CS, primera kill).
+// detectGameWinner. En los modos cortos (1 vs 1 y 2 vs 2), que se juegan en el
+// Abismo, el nexo NO da la partida aunque el mapa lo tenga: gana la PRIMERA de
+// las tres reglas (primera torre, primeros 100 CS, primera kill).
 // Aquí se detecta esa primera regla y se reporta con el mismo endpoint que usa
 // el nexo (POST /series/game-winner), así que la serie suma igual que en 5v5.
 //
@@ -28,7 +29,10 @@ module.exports = function crearGanadorUnoContraUno(opciones) {
     log = () => {}
   } = opciones;
 
-  const NOMBRE_REGLA = { kill: 'primera kill', torre: 'primera torre', cs: 'primeros 100 CS' };
+  const NOMBRE_REGLA = {
+    '1v1': { kill: 'primera kill', torre: 'primera torre', cs: 'primeros 100 CS' },
+    '2v2': { kill: '2 kills', torre: 'segunda torre', cs: 'primeros 100 CS' }
+  };
 
   // Espera, en segundos de partida, antes de dar el punto. Sirve para que
   // aparezcan las tres reglas del mismo fotograma (al encender el HUD con la
@@ -86,52 +90,106 @@ module.exports = function crearGanadorUnoContraUno(opciones) {
 
   // Devuelve { regla, equipo, cuando, listo } o null mientras no haya nada.
   function analizar(state, juego = null) {
-    if (String(state?.info?.modo || '') !== '1v1') return null;
+    const modo = String(state?.info?.modo || '');
+    if (modo !== '1v1' && modo !== '2v2') return null;
     const gameId = state?.meta?.gameId;
     if (gameId === null || gameId === undefined) return null;
     const clave = String(gameId);
     if (estado.gameId !== clave) estado = nuevoEstado(clave);
+    estado.modo = modo;
 
     const gameTime = finiteNumber(state?.meta?.gameTime);
+    // 2 vs 2 · aqui las reglas cambian de "la primera" a "la segunda":
+    //   · 2 kills del equipo (da igual cual de los dos las tenga)
+    //   · 2 estructuras del rival tumbadas por el MISMO equipo
+    //   · el primer JUGADOR de los cuatro que llegue a 100 CS
+    const esDos = modo === '2v2';
+    const equipos = Array.isArray(state?.teams) ? state.teams : [];
     const anotar = (regla, equipo, cuando) => {
       if (estado.anotadas[regla]) return;
       estado.anotadas[regla] = { equipo, cuando: finiteNumber(cuando) };
     };
 
-    // 1) Primera kill. Dos fuentes, para que funcione con cualquier versión del
-    //    server.js: el feed de asesinatos (lo mismo que lee el cartel del HUD)
-    //    y, si esa versión no manda feed, las muertes crudas del GameInfo.
+    // 1) KILLS.
+    //    1 vs 1 · la primera muerte de campeón. Dos fuentes, para que funcione
+    //             con cualquier versión del server.js: el feed de asesinatos
+    //             (lo mismo que lee el cartel del HUD) y, si esa versión no
+    //             manda feed, las muertes crudas del GameInfo.
+    //    2 vs 2 · la SEGUNDA kill del equipo. Da igual cuál de los dos la tenga
+    //             ni cuántas lleve cada uno: cuenta el total del equipo.
     const asesinatos = Array.isArray(state?.killFeed?.asesinatos) ? state.killFeed.asesinatos : [];
-    const killDelFeed = asesinatos.find(asesinato => asesinato?.victim?.tipo === 'campeon');
-    if (killDelFeed) {
-      const equipo = finiteNumber(killDelFeed?.killer?.team);
-      if (equipo === 1 || equipo === 2) anotar('kill', equipo, killDelFeed.gameTime);
+    if (esDos) {
+      const deCampeon = asesinatos.filter(asesinato => asesinato?.victim?.tipo === 'campeon');
+      for (const equipo of [1, 2]) {
+        const suyas = deCampeon.filter(asesinato => finiteNumber(asesinato?.killer?.team) === equipo);
+        if (suyas.length >= 2) {
+          anotar('kill', equipo, suyas[1].gameTime);       // el instante de la segunda
+          continue;
+        }
+        // Si el feed no guarda las dos (HUD abierto con la partida empezada),
+        // manda el marcador del equipo.
+        const delEquipo = equipos.find(item => finiteNumber(item?.team) === equipo) || null;
+        const total = finiteNumber(delEquipo?.kills);
+        if (total !== null && total >= 2 && gameTime !== null) anotar('kill', equipo, gameTime);
+      }
     } else {
-      const muerte = primeraKillCruda(state, juego);
-      if (muerte) anotar('kill', muerte.equipo, muerte.cuando);
+      const killDelFeed = asesinatos.find(asesinato => asesinato?.victim?.tipo === 'campeon');
+      if (killDelFeed) {
+        const equipo = finiteNumber(killDelFeed?.killer?.team);
+        if (equipo === 1 || equipo === 2) anotar('kill', equipo, killDelFeed.gameTime);
+      } else {
+        const muerte = primeraKillCruda(state, juego);
+        if (muerte) anotar('kill', muerte.equipo, muerte.cuando);
+      }
     }
 
-    // 2) Primera torre: la del feed si ya está; si no, la primera que aparece
-    //    caída (el punto es para el otro equipo, que es el que la tiró).
-    const primeraTorreFeed = asesinatos.find(asesinato => asesinato?.victim?.tipo === 'torre');
-    if (primeraTorreFeed) {
-      const equipo = finiteNumber(primeraTorreFeed?.killer?.team);
-      if (equipo === 1 || equipo === 2) anotar('torre', equipo, primeraTorreFeed.gameTime);
-    } else if (gameTime !== null) {
-      const torres = Array.isArray(state?.structures?.turrets) ? state.structures.turrets : [];
-      const caida = torres.find(torre => torre?.alive === false
-        && torre?.countsTowardTowers !== false
-        && (finiteNumber(torre?.team) === 1 || finiteNumber(torre?.team) === 2));
-      if (caida) anotar('torre', finiteNumber(caida.team) === 1 ? 2 : 1, gameTime);
+    // 2) TORRES.
+    //    1 vs 1 · la primera torre: la del feed si ya está; si no, la primera
+    //             que aparece caída (el punto es para el otro equipo).
+    //    2 vs 2 · la SEGUNDA estructura del rival. Se miran las towersLost del
+    //             RIVAL, que es lo que el juego cuenta como "torres perdidas":
+    //             así no se dispara cuando cada equipo tumba una, porque cada
+    //             lado solo suma las que ha tirado él.
+    if (esDos) {
+      for (const equipo of [1, 2]) {
+        const rival = equipo === 1 ? 2 : 1;
+        const delRival = equipos.find(item => finiteNumber(item?.team) === rival) || null;
+        const perdidas = finiteNumber(delRival?.towersLost);
+        if (perdidas !== null && perdidas >= 2) {
+          if (gameTime !== null) anotar('torre', equipo, gameTime);
+          continue;
+        }
+        // Sin el dato del juego: se cuentan en el mapa, cada una por su dueño.
+        const mapa = Array.isArray(state?.structures?.turrets) ? state.structures.turrets : [];
+        const caidas = mapa.filter(torre => finiteNumber(torre?.team) === rival
+          && torre?.alive === false
+          && torre?.countsTowardTowers !== false);
+        if (caidas.length >= 2 && gameTime !== null) anotar('torre', equipo, gameTime);
+      }
+    } else {
+      const primeraTorreFeed = asesinatos.find(asesinato => asesinato?.victim?.tipo === 'torre');
+      if (primeraTorreFeed) {
+        const equipo = finiteNumber(primeraTorreFeed?.killer?.team);
+        if (equipo === 1 || equipo === 2) anotar('torre', equipo, primeraTorreFeed.gameTime);
+      } else if (gameTime !== null) {
+        const torres = Array.isArray(state?.structures?.turrets) ? state.structures.turrets : [];
+        const caida = torres.find(torre => torre?.alive === false
+          && torre?.countsTowardTowers !== false
+          && (finiteNumber(torre?.team) === 1 || finiteNumber(torre?.team) === 2));
+        if (caida) anotar('torre', finiteNumber(caida.team) === 1 ? 2 : 1, gameTime);
+      }
     }
 
     // 3) Primeros 100 CS.
     if (gameTime !== null) {
       const jugadores = Array.isArray(state?.players) ? state.players : [];
+      // En 2 vs 2 hay dos por lado: se busca CUALQUIERA de los dos que llegue a
+      // 100, no solo el primero de la lista. En 1 vs 1 es el mismo jugador.
       for (const equipo of [1, 2]) {
-        const jugador = jugadores.find(item => finiteNumber(item?.team) === equipo) || null;
-        const cs = finiteNumber(jugador?.cs?.total);
-        if (cs !== null && cs >= 100) { anotar('cs', equipo, gameTime); break; }
+        const jugador = jugadores.find(item => finiteNumber(item?.team) === equipo
+          && finiteNumber(item?.cs?.total) !== null
+          && finiteNumber(item?.cs?.total) >= 100);
+        if (jugador) { anotar('cs', equipo, gameTime); break; }
       }
     }
 
@@ -160,10 +218,15 @@ module.exports = function crearGanadorUnoContraUno(opciones) {
       return;
     }
     winnerReportsInFlight.add(gameId);
+    const etiqueta = estado.modo === '2v2' ? '2v2' : '1v1';
     const equipo = resultado.equipo;
     const ganador = equipo === 1 ? 'blue' : 'red';
-    const jugador = (Array.isArray(state?.players) ? state.players : [])
-      .find(item => finiteNumber(item?.team) === equipo) || null;
+    const delEquipo = (Array.isArray(state?.players) ? state.players : [])
+      .filter(item => finiteNumber(item?.team) === equipo);
+    // En 2 vs 2 el punto de los 100 CS lo firma el que llegó, no su compañero.
+    const jugador = (resultado.regla === 'cs'
+      ? delEquipo.find(item => (finiteNumber(item?.cs?.total) ?? 0) >= 100)
+      : null) || delEquipo[0] || null;
     try {
       const response = await httpRequestJson(`${draftOrigin}/series/game-winner`, 'POST', {
         gameId,
@@ -183,11 +246,12 @@ module.exports = function crearGanadorUnoContraUno(opciones) {
           : response.duplicate ? 'ya estaba registrada'
             : response.pending ? 'pendiente hasta Siguiente juego'
               : 'registrada';
-        log(`1v1: victoria ${ganador} por ${NOMBRE_REGLA[resultado.regla]} | juego=${gameId} | t=${Math.round(resultado.gameTime ?? 0)} s | ${como}`);
+        const comoRegla = (NOMBRE_REGLA[etiqueta] || NOMBRE_REGLA['1v1'])[resultado.regla];
+        log(`${etiqueta}: victoria ${ganador} por ${comoRegla} | juego=${gameId} | t=${Math.round(resultado.gameTime ?? 0)} s | ${como}`);
       }
     } catch (error) {
       // Se reintenta en el siguiente GameInfo: no se marca como reportado.
-      log(`1v1: no se pudo reportar la victoria; se reintentará (${error.message})`);
+      log(`${etiqueta}: no se pudo reportar la victoria; se reintentará (${error.message})`);
     } finally {
       winnerReportsInFlight.delete(gameId);
     }

@@ -174,6 +174,25 @@
      se tocan ni un píxel. */
   body[data-modo-draft="1v1"] .sponsor { z-index: 3; }
 </style>
+<!-- ===== 2 VS 2 ============================================================
+     Dos retratos y dos campeones por lado, con los baneos que elija el panel
+     (0, 1 o 3), igual que en el 1 vs 1. La escena es la del 5 vs 5: solo se
+     ocultan las tres bases que sobran, así que la cámara no cambia.
+     ======================================================================== -->
+<style>
+  /* R195 · en 2 vs 2 ya no se usan retratos: los campeones van en 3D y debajo
+     de cada base el nombre del jugador, igual que en el 1 vs 1. */
+  body[data-modo-draft="2v2"] .team-boxes { display: none; }
+  body[data-modo-draft="2v2"] .team-boxes .pbox:nth-child(n+3) { display: none; }
+  /* Con los retratos fuera, los patrocinadores se pegan al logo del torneo:
+     antes quedaban a 254 px del centro y se metían en la base del campeón. */
+  body[data-modo-draft="2v2"] .sponsor { width: 190px; }
+  body[data-modo-draft="2v2"] .sponsor.left { right: calc(50% + 200px); }
+  body[data-modo-draft="2v2"] .sponsor.right { left: calc(50% + 200px); }
+  body[data-modo-draft="2v2"][data-baneos-draft="0"] .ban-boxes { display: none; }
+  body[data-modo-draft="2v2"][data-baneos-draft="1"] .ban-boxes .bbox:nth-child(n+2) { display: none; }
+  body[data-modo-draft="2v2"][data-baneos-draft="3"] .ban-boxes .bbox:nth-child(n+4) { display: none; }
+</style>
 </head>
 <body>
 <div id="ui"></div>
@@ -319,11 +338,16 @@ ring.rotation.x = Math.PI/2; ring.position.y = .01; scene.add(ring);
 let modoDraft = '5v5';
 let baneosDraft = 5;
 const es1v1 = () => modoDraft === '1v1';
-const maxFichas = () => (es1v1() ? 1 : 5);
-const maxBaneos = () => (es1v1() ? baneosDraft : 5);
+const es2v2 = () => modoDraft === '2v2';
+// 5 vs 5 -> cinco picks y cinco baneos. 1 vs 1 -> uno. 2 vs 2 -> dos picks y los
+// baneos que elija el panel (0, 1 o 3), igual que en el 1 vs 1.
+const maxFichas = () => (es1v1() ? 1 : es2v2() ? 2 : 5);
+const maxBaneos = () => (modoDraft === '5v5' ? 5 : baneosDraft);
 
 // En 1v1 no hay podio: los dos campeones salen a la vez, cada uno en su base.
 const reserva1v1 = { blue: null, red: null };
+// R195 · 2 vs 2: los cuatro picks esperan fuera y salen juntos, como el 1 vs 1.
+const reserva2v2 = { blue: [], red: [] };
 
 // R86 · encuadre del 1 vs 1: dos campeones GRANDES a los lados del bloque
 // central de la barra, con su nombre de invocador debajo.
@@ -335,14 +359,36 @@ const CINE_1V1 = {
   tgt: [0, 1.75, 3.2]
 };
 const CARTEL_1V1 = { ancho: 2.1, alto: 0.5 };   // el cartel del nombre, bajo los pies
+
+// R192 · encuadre del 2 vs 2: la misma idea que el 1 vs 1 (cámara cerca, bases
+// abiertas a los lados, sin podio), pero con DOS bases por lado. Los campeones
+// van un poco más pequeños que en el 1 vs 1 y la cámara se echa un poco atrás
+// para que las cuatro figuras entren sin salirse del cuadro.
+const CINE_2V2 = {
+  x: 3.5,          // la primera base, a cada lado
+  sep: 2.5,        // separación entre las dos bases del mismo lado
+  z: 3.2,          // igual que en el 1 vs 1: cerca de la cámara
+  escala: 1.15,    // el muñeco, un 15 % más grande que en el 5 vs 5
+  disco: 0.95,     // el disco de la base, algo menor que el del 5 vs 5
+  cam: [0, 2.2, 13.6],
+  tgt: [0, 1.75, 3.2]
+};
 const rosterActual = { blue: [], red: [] };
-const etiquetas1v1 = { blue: null, red: null };
+// R195 · un cartel con el nombre del jugador por base. En 1 vs 1 hay uno por
+// lado (hueco 0); en 2 vs 2, dos por lado (huecos 0 y 1).
+const etiquetasNombre = { blue: [null, null], red: [null, null] };
 
 function lineupPos(team, i) {
   if (es1v1()) {
     // R86 · 1 vs 1: una sola base por lado, cerca de la cámara y abierta a los
     // lados, para que el campeón se vea grande.
     return new THREE.Vector3((team === 'blue' ? -1 : 1) * CINE_1V1.x, -0.25, CINE_1V1.z);
+  }
+  if (es2v2()) {
+    // R192 · 2 vs 2: dos bases por lado, la misma altura y profundidad que el
+    // 1 vs 1, separadas hacia fuera.
+    const x = CINE_2V2.x + i * CINE_2V2.sep;
+    return new THREE.Vector3((team === 'blue' ? -1 : 1) * x, -0.25, CINE_2V2.z);
   }
   const spread = 2.0;
   const x = (team === 'blue' ? -1 : 1) * (2.7 + i * spread);
@@ -479,6 +525,10 @@ function pintarPreseleccion(msg) {
 function fillBox(team, name, player, role) {
   const boxes = document.querySelectorAll(`#${team}Boxes .pbox`);
   let i = (!es1v1() && role) ? slotForRole(role) : null;
+  // 2 vs 2 · si el rol apunta mas alla del ultimo hueco visible, se busca el
+  // primero libre: si no, el retrato iria a una carta oculta y el jugador no
+  // apareceria.
+  if (i != null && i >= maxFichas()) i = null;
   // R97 · una preselección (img.preview) NO ocupa el hueco: el campeón
   // confirmado entra igual y la preselección se va.
   if (i == null || !boxes[i] || boxes[i].querySelector('img:not(.preview)')) {
@@ -574,12 +624,16 @@ function applyInfo(data) {
   const bt = data.blue ? `<span class="tb">${data.blue}</span>` : '<span class="tb">AZUL</span>';
   const rt = data.red ? `<span class="tr">${data.red}</span>` : '<span class="tr">ROJO</span>';
   document.getElementById('matchTeams').innerHTML = bt + '<span class="vs">VS</span>' + rt;
-  // Patrocinadores: manda el panel. Si no dice nada, se queda el archivo de la
-  // carpeta (patrocinadores/izquierda.png y derecha.png), si lo hay.
+  aplicarPatrocinadores(data);
+}
+
+// R194 · manda el panel y punto: una URL vacía significa «aquí no va nada».
+// Antes, al llegar vacío se llamaba al patrocinador por defecto, que solo
+// actuaba si el hueco estaba libre, así que el patrocinador anterior se
+// quedaba puesto y no había forma de quitarlo desde el panel.
+function aplicarPatrocinadores(data) {
   for (const p of PATROCINADORES) {
-    const suyo = String(data[p.campo] || '').trim();
-    if (suyo) ponerPatrocinador(p.id, suyo);
-    else patrocinadorPorDefecto(p.id, p.archivo);
+    ponerPatrocinador(p.id, String((data && data[p.campo]) || '').trim());
   }
 }
 
@@ -608,12 +662,23 @@ function applyRoster(r) {
       sp.textContent = nm || '';
       sp.style.display = nm ? '' : 'none';
     });
-    // R86 · si el nombre del cliente llega después del pick, se repinta la etiqueta.
-    if (es1v1() && etiquetas1v1[team]) {
-      const nuevo = nombreDelJugador(team, etiquetas1v1[team].nombreAnterior);
-      if (nuevo && nuevo !== etiquetas1v1[team].nombre) {
-        etiquetas1v1[team].nombreAnterior = nuevo;
-        ponerEtiqueta1v1(team, nuevo);
+    // R195 · si el nombre del cliente llega después del pick, se repintan los
+    // carteles de ese equipo: uno en 1 vs 1, dos en 2 vs 2.
+    if (modoDraft !== '5v5') {
+      for (let i = 0; i < maxFichas(); i++) {
+        const l = etiquetasNombre[team][i];
+        const nuevo = nombreDelJugador(team, l ? l.nombreAnterior : '', i);
+        if (!nuevo) continue;
+        if (!l) {
+          // El pick llegó sin nombre y por eso no había cartel: se crea ahora,
+          // pero solo si ese campeón ya está en escena (no en la reserva).
+          const enEscena = (holdersByTeam[team] || []).some(h =>
+            !h.userData.pending && !h.userData.cancelled && h.userData.slot === i &&
+            scene.children.includes(h));
+          if (enEscena) ponerEtiquetaNombre(team, i, nuevo);
+          continue;
+        }
+        if (nuevo !== l.nombre) ponerEtiquetaNombre(team, i, nuevo, l.nombreAnterior);
       }
     }
   });
@@ -646,12 +711,13 @@ const pending = { blue: 0, red: 0 };
 const holdersByTeam = { blue: [], red: [] };
 const fxWaves = [];
 
-function nombreDelJugador(team, player) {
-  // El del cliente (roster del LoL) manda; si no hay, el del panel.
-  const delCliente = (rosterActual[team] || [])[0];
+function nombreDelJugador(team, player, slot = 0) {
+  // El del cliente (roster del LoL) manda; si no hay, el del panel. El hueco
+  // importa en 2 vs 2: cada base tiene su jugador.
+  const delCliente = (rosterActual[team] || [])[slot];
   return (delCliente && String(delCliente).trim()) || String(player || '').trim();
 }
-function dibujarEtiqueta1v1(l) {
+function dibujarEtiquetaNombre(l) {
   const g = l.cv.getContext('2d');
   const W = l.cv.width, H = l.cv.height;
   g.clearRect(0, 0, W, H);
@@ -667,30 +733,39 @@ function dibujarEtiqueta1v1(l) {
   g.fillText(l.nombre, W / 2, H / 2 + 3);
   l.sp.material.map.needsUpdate = true;
 }
-function quitarEtiqueta1v1(team) {
-  const l = etiquetas1v1[team];
+function quitarEtiquetaNombre(team, slot) {
+  const l = (etiquetasNombre[team] || [])[slot];
   if (!l) return;
   scene.remove(l.sp);
   l.sp.material.map.dispose();
   l.sp.material.dispose();
-  etiquetas1v1[team] = null;
+  etiquetasNombre[team][slot] = null;
 }
-function ponerEtiqueta1v1(team, nombre) {
-  quitarEtiqueta1v1(team);
+function quitarEtiquetasNombre(team) {
+  quitarEtiquetaNombre(team, 0);
+  quitarEtiquetaNombre(team, 1);
+}
+// Se mantiene el nombre de antes para el 1 vs 1 (siempre el hueco 0).
+function quitarEtiqueta1v1(team) { quitarEtiquetasNombre(team); }
+function ponerEtiquetaNombre(team, slot, nombre, playerAnterior) {
+  quitarEtiquetaNombre(team, slot);
   if (nombre) {
     const cv = document.createElement('canvas');
     cv.width = 640; cv.height = 120;
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthTest: false, transparent: true }));
-    sp.scale.set(CARTEL_1V1.ancho, CARTEL_1V1.alto, 1);
-    const p = lineupPos(team, 0);
+    // En 2 vs 2 las dos bases del mismo lado están a 2,5: el cartel se estrecha
+    // para que no se monten uno encima del otro.
+    const ancho = es2v2() ? 1.75 : CARTEL_1V1.ancho;
+    sp.scale.set(ancho, CARTEL_1V1.alto * (ancho / CARTEL_1V1.ancho), 1);
+    const p = lineupPos(team, slot);
     sp.position.set(p.x, -0.52, p.z + 0.55);
-    const l = { sp, cv, team, nombre };
-    dibujarEtiqueta1v1(l);
+    const l = { sp, cv, team, slot, nombre, nombreAnterior: playerAnterior || nombre };
+    dibujarEtiquetaNombre(l);
     scene.add(sp);
-    etiquetas1v1[team] = l;
+    etiquetasNombre[team][slot] = l;
   }
-  // Las cartas 2D siguen guardando el nombre (por si hace falta al volver a 5v5).
-  const caja = document.querySelectorAll(`#${team}Boxes .pbox`)[0];
+  // La carta 2D del mismo hueco sigue guardando el nombre (para el 5 vs 5).
+  const caja = document.querySelectorAll(`#${team}Boxes .pbox`)[slot];
   if (caja) {
     let nm = caja.querySelector('.pname');
     if (!nm) { nm = document.createElement('span'); nm.className = 'pname'; caja.appendChild(nm); }
@@ -698,6 +773,7 @@ function ponerEtiqueta1v1(team, nombre) {
     nm.style.display = nombre ? '' : 'none';
   }
 }
+function ponerEtiqueta1v1(team, nombre) { ponerEtiquetaNombre(team, 0, nombre); }
 
 function aplicarModoDraft(data) {
   const modo = String((data && (data.modo || data.modoPartida)) || '').toLowerCase();
@@ -710,14 +786,16 @@ function aplicarModoDraft(data) {
   document.body.dataset.baneosDraft = String(maxBaneos());
   // Bases 3D: en 1v1 queda una por lado (más grande), en el resto las cinco.
   const n = maxFichas();
+  // Cada base visible se coloca donde le toca según el modo: así al pasar de
+  // 2 vs 2 a 5 vs 5 (o al revés) las que vuelven no se quedan en su sitio viejo.
+  const tamanoDisco = es1v1() ? 1.35 : es2v2() ? CINE_2V2.disco : 1;
   ['blue', 'red'].forEach(team => {
     (pedestales[team] || []).forEach((d, i) => {
       d.visible = i < n;
-      if (i === 0) {
-        const p = lineupPos(team, 0);
-        d.position.set(p.x, -.33, p.z);
-        d.scale.setScalar(es1v1() ? 1.35 : 1);
-      }
+      if (!d.visible) return;
+      const p = lineupPos(team, i);
+      d.position.set(p.x, -.33, p.z);
+      d.scale.setScalar(tamanoDisco);
     });
   });
   // Con el modo 1 vs 1: la escena cambia de encuadre y no hay podio ni líneas.
@@ -726,7 +804,16 @@ function aplicarModoDraft(data) {
       camera.position.set(CINE_1V1.cam[0], CINE_1V1.cam[1], CINE_1V1.cam[2]);
       controls.target.set(CINE_1V1.tgt[0], CINE_1V1.tgt[1], CINE_1V1.tgt[2]);
       controls.update();
-      reserva1v1.blue = null; reserva1v1.red = null;
+      reserva1v1.blue = null; reserva1v1.red = null; reserva2v2.blue = []; reserva2v2.red = [];
+      quitarEtiquetasNombre('blue'); quitarEtiquetasNombre('red');
+    }
+  } else if (es2v2()) {
+    if (cambioDeModo) {
+      camera.position.set(CINE_2V2.cam[0], CINE_2V2.cam[1], CINE_2V2.cam[2]);
+      controls.target.set(CINE_2V2.tgt[0], CINE_2V2.tgt[1], CINE_2V2.tgt[2]);
+      controls.update();
+      reserva1v1.blue = null; reserva1v1.red = null; reserva2v2.blue = []; reserva2v2.red = [];
+      quitarEtiquetasNombre('blue'); quitarEtiquetasNombre('red');
     }
   } else if (cambioDeModo) {
     // Al volver a 5 vs 5 se devuelve la cámara de siempre (y solo al cambiar de
@@ -736,13 +823,16 @@ function aplicarModoDraft(data) {
     controls.target.set(0, 0.85, 0);
     controls.update();
     quitarEtiqueta1v1('blue'); quitarEtiqueta1v1('red');
-    reserva1v1.blue = null; reserva1v1.red = null;
+    reserva1v1.blue = null; reserva1v1.red = null; reserva2v2.blue = []; reserva2v2.red = [];
   }
-  if (podium) podium.visible = !es1v1();
-  if (ring) ring.visible = !es1v1();
+  // El podio y su anillo solo pintan en el 5 vs 5: en el 1 vs 1 y en el 2 vs 2
+  // los campeones entran directos a su base.
+  if (podium) podium.visible = modoDraft === '5v5';
+  if (ring) ring.visible = modoDraft === '5v5';
   // En 1v1 no hay líneas: fuera las etiquetas TOP/JG/MID/ADC/SUP de las bases que
   // ya no existen (quedan solo las 2 bases, una por lado).
-  try { laneLabels.forEach(l => { l.sp.visible = !es1v1(); }); } catch (e) {}
+  // Las etiquetas TOP/JG/MID/ADC/SUP solo tienen sentido con cinco por lado.
+  try { laneLabels.forEach(l => { l.sp.visible = modoDraft === '5v5'; }); } catch (e) {}
   try { fitBar(); } catch (e) {}
 }
 
@@ -958,10 +1048,13 @@ for (let t = 0; t < 2; t++) {
 function slotForRole(role) { const i = ROLE_ORDER.indexOf(role); return i < 0 ? null : i; }
 function nextSlot(team, preferred, exclude) {
   if (es1v1()) return 0;
+  // En 2 vs 2 solo hay dos bases por lado: un pick que llega con rol de linea
+  // (MID, ADC...) no puede caer en la tercera, que no se ve.
+  const tope = maxFichas();
   const used = new Set((holdersByTeam[team] || []).filter(h => h !== exclude).map(h => h.userData.slot));
-  if (preferred != null && !used.has(preferred)) return preferred;
-  for (let i = 0; i < 5; i++) if (!used.has(i)) return i;
-  return 4;
+  if (preferred != null && preferred < tope && !used.has(preferred)) return preferred;
+  for (let i = 0; i < tope; i++) if (!used.has(i)) return i;
+  return tope - 1;
 }
 // Cambia el destino del campeón sin mover a ningún otro.
 // Durante la espera solo actualiza la reserva; no lo adelanta al podio ni a su equipo.
@@ -1096,7 +1189,7 @@ function revelar1v1SiListo() {
   const azul = reserva1v1.blue, rojo = reserva1v1.red;
   if (!azul || !rojo) return;
   if (azul.holder.userData.cancelled || rojo.holder.userData.cancelled) return;
-  reserva1v1.blue = null; reserva1v1.red = null;
+  reserva1v1.blue = null; reserva1v1.red = null; reserva2v2.blue = []; reserva2v2.red = [];
   [azul, rojo].forEach(e => {
     const { holder, team, name, player } = e;
     pending[team] = Math.max(0, pending[team] - 1);
@@ -1118,27 +1211,60 @@ function revelar1v1SiListo() {
   checkDraftComplete();
 }
 
+// R195 · 2 vs 2: los CUATRO campeones salen a la vez, cuando los cuatro están
+// elegidos. Antes cada uno entraba en su base en cuanto lo elegían, así que se
+// podía cambiar el pick al ver el rival. Ahora no se ve nada hasta el final.
+function revelar2v2SiListo() {
+  if (!es2v2()) return;
+  if (reserva2v2.blue.length < 2 || reserva2v2.red.length < 2) return;
+  const todos = [...reserva2v2.blue, ...reserva2v2.red];
+  if (todos.some(e => e.holder.userData.cancelled)) return;
+  reserva2v2.blue = []; reserva2v2.red = [];
+  todos.forEach(e => {
+    const { holder, team, name, player, slot } = e;
+    pending[team] = Math.max(0, pending[team] - 1);
+    holder.userData.pending = false;
+    const p = lineupPos(team, slot);
+    holder.position.copy(p);
+    holder.rotation.y = (team === 'blue' ? .5 : -.5) + (ROT_FIX[name] || 0);
+    holder.userData.target = p;
+    holder.userData.targetRot = holder.rotation.y;
+    holder.userData.normAt = performance.now() + 300;
+    holder.userData.escalaFinal = CINE_2V2.escala;
+    holder.scale.setScalar(.01);
+    scene.add(holder);
+    counters[team]++;
+    ponerEtiquetaNombre(team, slot, nombreDelJugador(team, player, slot), player);
+    logUI(`🎬 2 VS 2 · ${team === 'blue' ? '🔵' : '🔴'} ${name}`);
+  });
+  checkDraftComplete();
+}
+
 function showChampion(team, name, instant = false, role = null, player = null) {
   if (counters[team] + pending[team] >= maxFichas()) {
     logUI(`⚠️ Máximo 5 picks para el equipo ${team === 'blue' ? 'azul' : 'rojo'}`);
     return;
   }
-  if (!es1v1()) fillBox(team, name, player, role);  // en 1v1 se pinta al revelar los dos
+  // R195 · las cartas 2D solo existen en el 5 vs 5: en 1 vs 1 y en 2 vs 2 el
+  // campeón va en 3D y su nombre debajo de la base.
+  if (modoDraft === '5v5') fillBox(team, name, player, role);
+  // R195 · en 2 vs 2 ya no entra directo: se reserva y salen los cuatro juntos.
+  const directo = instant;
   const holder = new THREE.Group();
   holder.name = `champ-${champCount++}`;
   holder.userData.team = team;
   holder.userData.champName = name;
   loadModelInto(holder, team, name);
 
-  if (instant) {
+  if (directo) {
     const i = nextSlot(team, role ? slotForRole(role) : null, holder);
     holder.userData.slot = i;
     counters[team]++;
     holder.position.copy(lineupPos(team, i));
     holder.rotation.y = (team === 'blue' ? .5 : -.5) + (ROT_FIX[name] || 0);
-    holder.scale.setScalar(es1v1() ? CINE_1V1.escala : 1);
+    holder.scale.setScalar(es1v1() ? CINE_1V1.escala : es2v2() ? CINE_2V2.escala : 1);
     scene.add(holder);
-    if (es1v1()) ponerEtiqueta1v1(team, nombreDelJugador(team, player));
+    if (modoDraft !== '5v5') ponerEtiquetaNombre(team, i, nombreDelJugador(team, player, i), player);
   } else if (es1v1()) {
     // R85b · 1v1: nada de podio. El campeón se queda reservado, fuera de la
     // escena, hasta que los dos lados tengan el suyo; entonces salen juntos,
@@ -1153,6 +1279,19 @@ function showChampion(team, name, instant = false, role = null, player = null) {
     logUI(`⏳ Pick ${team === 'blue' ? '🔵' : '🔴'}: ${name} (esperando al otro)`)
     revelar1v1SiListo();
     return;
+  } else if (es2v2()) {
+    // R195 · 2 vs 2: igual que el 1 vs 1, pero hacen falta los cuatro.
+    pending[team]++;
+    holder.userData.pending = true;
+    const iReservado = nextSlot(team, role ? slotForRole(role) : null, holder);
+    holder.userData.slot = iReservado;
+    holder.position.set(0, 0, 0);
+    holder.scale.setScalar(.01);
+    holdersByTeam[team].push(holder);
+    reserva2v2[team].push({ holder, team, name, player, slot: iReservado });
+    logUI(`⏳ Pick ${team === 'blue' ? '🔵' : '🔴'}: ${name} (esperando a los cuatro)`);
+    revelar2v2SiListo();
+    return;
   } else {
     // El espacio se reserva al llegar, pero el modelo espera fuera de la escena.
     pending[team]++;
@@ -1164,7 +1303,8 @@ function showChampion(team, name, instant = false, role = null, player = null) {
     pickQueue.push({ holder, team, name, generation: draftGeneration });
   }
   holdersByTeam[team].push(holder);
-  if (!instant) pumpPickQueue();
+  if (directo) checkDraftComplete();
+  else pumpPickQueue();
 }
 
 const ws = new WebSocket(`ws://${location.host}/?client=overlay`);
@@ -1199,7 +1339,8 @@ ws.onmessage = (e) => {
       if (holder) {
         holder.userData.cancelled = true;
         if (reserva1v1[msg.team] && reserva1v1[msg.team].holder === holder) reserva1v1[msg.team] = null;
-        if (es1v1()) quitarEtiqueta1v1(msg.team);
+        if (reserva2v2[msg.team]) reserva2v2[msg.team] = reserva2v2[msg.team].filter(e => e.holder !== holder);
+        if (modoDraft !== '5v5') quitarEtiquetasNombre(msg.team);
         if (holder.userData.pending) {
           holder.userData.pending = false;
           pending[msg.team] = Math.max(0, pending[msg.team] - 1);
@@ -1233,7 +1374,7 @@ ws.onmessage = (e) => {
     pending.blue = 0; pending.red = 0;
     holdersByTeam.blue = []; holdersByTeam.red = [];
     draftDone = false;
-    reserva1v1.blue = null; reserva1v1.red = null;
+    reserva1v1.blue = null; reserva1v1.red = null; reserva2v2.blue = []; reserva2v2.red = [];
     quitarEtiqueta1v1('blue'); quitarEtiqueta1v1('red');
     cine = null;
     ['blue', 'red'].forEach(t => { if (teamLogoSprites[t]) { teamLogoSprites[t].visible = false; teamLogoSprites[t].material.opacity = 0; } });
@@ -1497,6 +1638,9 @@ function patrocinadorPorDefecto(id, nombre) {
   };
   probar();
 }
+// El archivo de la carpeta solo se usa mientras el panel no haya dicho nada
+// (por ejemplo, si se abre el overlay suelto). En cuanto llega el primer
+// sincronizar, manda lo que diga el panel, aunque sea vacío.
 for (const p of PATROCINADORES) patrocinadorPorDefecto(p.id, p.archivo);
 </script>
 </body>

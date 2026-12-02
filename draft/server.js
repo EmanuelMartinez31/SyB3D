@@ -521,12 +521,21 @@ function notifySeriesControl(reason) {
   });
 }
 
-const PRESET_FIELDS = ['tournament', 'blue', 'red', 'blueShort', 'redShort', 'blueLogo', 'redLogo'];
+// R193 · Campos que viajan en un preset. Antes solo estaban el torneo y los
+// equipos, así que el logo del torneo, el fondo y los patrocinadores se
+// perdían al guardar aunque el panel los enviara.
+const PRESET_FIELDS = [
+  'tournament', 'blue', 'red', 'blueShort', 'redShort',
+  'blueLogo', 'redLogo', 'logo', 'bg',
+  'sponsorIzquierda', 'sponsorDerecha'
+];
+// Los que son URL admiten mucho más que un nombre.
+const PRESET_URL_FIELDS = new Set(['blueLogo', 'redLogo', 'logo', 'bg', 'sponsorIzquierda', 'sponsorDerecha']);
 function normalizePresetData(source) {
   const input = source && typeof source === 'object' ? source : {};
   const data = {};
   PRESET_FIELDS.forEach(field => {
-    const limit = field.endsWith('Short') ? 5 : field.endsWith('Logo') ? 2048 : 120;
+    const limit = field.endsWith('Short') ? 5 : PRESET_URL_FIELDS.has(field) ? 2048 : 120;
     data[field] = String(input[field] || '').trim().slice(0, limit);
     if (field.endsWith('Short')) data[field] = data[field].toUpperCase();
   });
@@ -541,6 +550,11 @@ function normalizePresetData(source) {
     });
     if (Object.keys(tema).length) data.tema = tema;
   }
+  // R193 · El modo y los baneos también forman parte de la configuración del
+  // torneo: un preset de 2 vs 2 debe volver a poner 2 vs 2.
+  if (['5v5', '1v1', '2v2'].includes(input.modo)) data.modo = input.modo;
+  const baneos = Number(input.baneos);
+  if ([0, 1, 3].includes(baneos)) data.baneos = baneos;
   return data;
 }
 

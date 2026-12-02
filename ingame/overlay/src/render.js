@@ -57,8 +57,9 @@ function aplicarModo(modo) {
   if (modo === modoActual) return;
   modoActual = modo;
   document.body.dataset.modo = modo;
-  // Las tres reglas solo existen en el 1 vs 1: se limpian al salir del modo.
-  if (modo !== '1v1') {
+  pintarTextosRegla();
+  // Las tres reglas existen en el 1 vs 1 y en el 2 vs 2: se limpian al salir.
+  if (modo !== '1v1' && modo !== '2v2') {
     primeras.anotadas = {};
     primeras.victoria = null;
     ocultarVictoria();
@@ -81,7 +82,21 @@ function jugadoresPorEquipo(state) {
   return { 1: deEquipo(1), 2: deEquipo(2) };
 }
 
-const MOTIVOS_DE_VICTORIA = { torre: 'PRIMERA TORRE', cs: 'PRIMEROS 100 CS', kill: 'PRIMERA KILL' };
+// En los modos cortos las reglas no son las mismas: en 1 vs 1 vale la PRIMERA
+// torre y la PRIMERA kill; en 2 vs 2 hacen falta DOS.
+const MOTIVOS_DE_VICTORIA = {
+  '1v1': { torre: 'PRIMERA TORRE', cs: 'PRIMEROS 100 CS', kill: 'PRIMERA KILL' },
+  '2v2': { torre: 'SEGUNDA TORRE', cs: 'PRIMEROS 100 CS', kill: '2 KILLS' }
+};
+
+// Los mismos textos, pero en la franja de la barra de arriba.
+function pintarTextosRegla() {
+  const textos = MOTIVOS_DE_VICTORIA[modoActual] || MOTIVOS_DE_VICTORIA['1v1'];
+  for (const caja of document.querySelectorAll('.win-rule[data-regla]')) {
+    const etiqueta = caja.querySelector('b');
+    if (etiqueta) setText(etiqueta, textos[caja.dataset.regla] || '');
+  }
+}
 
 function anotarRegla(regla, team, nombre, campeon, cuando) {
   if (primeras.anotadas[regla]) return;
@@ -109,7 +124,8 @@ function mostrarVictoria(team, nombre, regla, campeon) {
   caja.classList.remove('azul', 'rojo');
   caja.classList.add(team === 1 ? 'azul' : 'rojo');
   setText(byId('victory-name'), nombre);
-  setText(byId('victory-reason'), MOTIVOS_DE_VICTORIA[regla] || '');
+  const motivos = MOTIVOS_DE_VICTORIA[modoActual] || MOTIVOS_DE_VICTORIA['1v1'];
+  setText(byId('victory-reason'), motivos[regla] || '');
   const icono = byId('victory-icon');
   const letra = byId('victory-letter');
   if (icono && letra && !icono.dataset.victoryWired) {
@@ -131,24 +147,47 @@ function primeraDeLaLista(feed) {
   return tipo => asesinatos.find(asesinato => asesinato?.victim?.tipo === tipo) || null;
 }
 
-function renderUnoContraUno(state) {
+// ============================================================================
+// 1 VS 1 y 2 VS 2 · QUIÉN GANA LA PARTIDA
+//
+// En los modos cortos la partida no se gana tirando el nexo, aunque el mapa lo
+// tenga: gana la PRIMERA de las tres cosas (primera torre, primeros 100 CS,
+// primera kill), la que ocurrió antes en el reloj del juego.
+//
+// 1 VS 1 · el nombre del jugador ocupa el sitio del nombre del equipo y el CS
+//          de la barra es el suyo.
+// 2 VS 2 · hay dos por lado, así que los nombres de equipo se quedan donde
+//          están y el CS de la barra es la suma de los dos.
+//
+// El orden de las tres reglas y la forma de decidir son los mismos que usa
+// ingame/1v1-ganador.js para apuntar el punto, así el cartel y el marcador de
+// la serie no pueden discrepar.
+// ============================================================================
+function renderModoCorto(state) {
   const equipos = jugadoresPorEquipo(state);
   const { 1: azules, 2: rojos } = equipos;
+  const esUno = modoActual === '1v1';
   const azul = azules[0] || null;
   const rojo = rojos[0] || null;
 
-  // El nombre del jugador ocupa el sitio del nombre del equipo.
-  for (const [prefix, jugador] of [['blue', azul], ['red', rojo]]) {
-    const etiqueta = byId(`${prefix}-name`);
-    if (!etiqueta) continue;
-    etiqueta.style.fontSize = '';       // el ajuste de siglas no pinta nada aquí
-    setText(etiqueta, jugador ? nombreDeJugador(jugador) : '—');
-    etiqueta.title = jugador ? nombreDeJugador(jugador) : '';
+  // El nombre del jugador ocupa el sitio del nombre del equipo (solo en 1 vs 1).
+  if (esUno) {
+    for (const [prefix, jugador] of [['blue', azul], ['red', rojo]]) {
+      const etiqueta = byId(`${prefix}-name`);
+      if (!etiqueta) continue;
+      etiqueta.style.fontSize = '';       // el ajuste de siglas no pinta nada aquí
+      setText(etiqueta, jugador ? nombreDeJugador(jugador) : '—');
+      etiqueta.title = jugador ? nombreDeJugador(jugador) : '';
+    }
   }
 
-  // El CS de cada uno, en la barra de arriba.
-  setText(byId('blue-cs'), azul && finite(azul.cs?.total) ? azul.cs.total : '—');
-  setText(byId('red-cs'), rojo && finite(rojo.cs?.total) ? rojo.cs.total : '—');
+  // El CS de la barra: el del jugador en 1 vs 1, la suma del equipo en 2 vs 2.
+  const csDe = jugadores => {
+    const validos = jugadores.map(jugador => jugador?.cs?.total).filter(finite);
+    return validos.length ? validos.reduce((total, valor) => total + valor, 0) : null;
+  };
+  setText(byId('blue-cs'), csDe(azules) ?? '—');
+  setText(byId('red-cs'), csDe(rojos) ?? '—');
 
   const gameId = state?.meta?.gameId ?? null;
   if (primeras.gameId !== gameId) {
@@ -158,39 +197,89 @@ function renderUnoContraUno(state) {
     ocultarVictoria();
   }
 
-  const jugadorDe = team => (team === 1 ? azul : rojo);
-  const nombreDe = team => jugadorDe(team)
-    ? nombreDeJugador(jugadorDe(team))
-    : (team === 1 ? 'AZUL' : 'ROJO');
-  const campeonDe = team => jugadorDe(team)?.champion || null;
+  const jugadoresDe = team => (team === 1 ? azules : rojos);
+  // Quién firma la regla: el jugador en 1 vs 1, el equipo en 2 vs 2.
+  const nombreDe = team => {
+    if (esUno) {
+      const jugador = jugadoresDe(team)[0];
+      return jugador ? nombreDeJugador(jugador) : (team === 1 ? 'AZUL' : 'ROJO');
+    }
+    const etiqueta = byId(team === 1 ? 'blue-name' : 'red-name');
+    const texto = (etiqueta?.textContent || '').trim();
+    return texto || (team === 1 ? 'AZUL' : 'ROJO');
+  };
+  const campeonDe = team => jugadoresDe(team)[0]?.champion || null;
 
-  // Primera kill: la primera muerte de campeón que anotó el feed.
-  const primeraKill = primeraDeLaLista(state?.killFeed)('campeon');
-  if (primeraKill) {
-    const team = finite(primeraKill.killer?.team) ? primeraKill.killer.team : null;
-    if (team === 1 || team === 2) anotarRegla('kill', team, nombreDe(team), campeonDe(team), primeraKill.gameTime);
-  }
+  const esDos = !esUno;
+  // Ojo: «equipos» ya es el reparto de jugadores (jugadoresPorEquipo), así que
+  // las estadísticas de equipo van en su propia lista.
+  const equiposStats = Array.isArray(state?.teams) ? state.teams : [];
+  const equipoDe = team => equiposStats.find(item => finite(item?.team) && item.team === team) || null;
+  const asesinatos = Array.isArray(state?.killFeed?.asesinatos) ? state.killFeed.asesinatos : [];
+  const torres = Array.isArray(state?.structures?.turrets) ? state.structures.turrets : [];
 
-  // Primera torre: la primera torre que cayó, también del feed. Si el feed ya
-  // no la guarda, se mira qué lado perdió una.
-  const primeraTorre = primeraDeLaLista(state?.killFeed)('torre');
-  if (primeraTorre) {
-    const team = finite(primeraTorre.killer?.team) ? primeraTorre.killer.team : null;
-    if (team === 1 || team === 2) anotarRegla('torre', team, nombreDe(team), campeonDe(team), primeraTorre.gameTime);
-  } else if (!primeras.anotadas.torre) {
-    const torres = Array.isArray(state?.structures?.turrets) ? state.structures.turrets : [];
-    const caida = torres.find(torre => torre?.alive === false && torre?.countsTowardTowers !== false && finite(torre?.team));
-    if (caida) {
-      const team = caida.team === 1 ? 2 : 1;
-      anotarRegla('torre', team, nombreDe(team), campeonDe(team), state?.meta?.gameTime);
+  // ---- KILLS -------------------------------------------------------------
+  //  1 vs 1 · la primera muerte de campeón que anotó el feed.
+  //  2 vs 2 · la SEGUNDA del equipo. Da igual cuál de los dos la tenga.
+  if (esDos) {
+    const deCampeon = asesinatos.filter(asesinato => asesinato?.victim?.tipo === 'campeon');
+    for (const team of [1, 2]) {
+      const suyas = deCampeon.filter(asesinato => finite(asesinato?.killer?.team) && asesinato.killer.team === team);
+      const marcador = finite(equipoDe(team)?.kills) ? equipoDe(team).kills : null;
+      if (suyas.length >= 2) {
+        anotarRegla('kill', team, nombreDe(team), campeonDe(team), suyas[1].gameTime);
+      } else if (marcador !== null && marcador >= 2) {
+        anotarRegla('kill', team, nombreDe(team), campeonDe(team), state?.meta?.gameTime);
+      }
+    }
+  } else {
+    const primeraKill = primeraDeLaLista(state?.killFeed)('campeon');
+    if (primeraKill) {
+      const team = finite(primeraKill.killer?.team) ? primeraKill.killer.team : null;
+      if (team === 1 || team === 2) anotarRegla('kill', team, nombreDe(team), campeonDe(team), primeraKill.gameTime);
     }
   }
 
-  // Primeros 100 cs.
-  for (const jugador of [azul, rojo]) {
+  // ---- TORRES ------------------------------------------------------------
+  //  1 vs 1 · la primera que cayó, del feed. Si el feed ya no la guarda, se
+  //           mira qué lado perdió una.
+  //  2 vs 2 · la SEGUNDA del rival. Se miran sus towersLost: cada equipo solo
+  //           suma las que ha tirado él, así no se dispara cuando cada uno
+  //           tumba una.
+  if (esDos) {
+    for (const team of [1, 2]) {
+      const rival = team === 1 ? 2 : 1;
+      const perdidas = finite(equipoDe(rival)?.towersLost) ? equipoDe(rival).towersLost : null;
+      const porMarcador = perdidas !== null && perdidas >= 2;
+      const porMapa = torres.filter(torre => finite(torre?.team) && torre.team === rival
+        && torre.alive === false && torre.countsTowardTowers !== false).length >= 2;
+      if (porMarcador || porMapa) {
+        anotarRegla('torre', team, nombreDe(team), campeonDe(team), state?.meta?.gameTime);
+      }
+    }
+  } else {
+    const primeraTorre = primeraDeLaLista(state?.killFeed)('torre');
+    if (primeraTorre) {
+      const team = finite(primeraTorre.killer?.team) ? primeraTorre.killer.team : null;
+      if (team === 1 || team === 2) anotarRegla('torre', team, nombreDe(team), campeonDe(team), primeraTorre.gameTime);
+    } else if (!primeras.anotadas.torre) {
+      const caida = torres.find(torre => torre?.alive === false && torre?.countsTowardTowers !== false && finite(torre?.team));
+      if (caida) {
+        const team = caida.team === 1 ? 2 : 1;
+        anotarRegla('torre', team, nombreDe(team), campeonDe(team), state?.meta?.gameTime);
+      }
+    }
+  }
+
+  // Primeros 100 CS. En 1 vs 1 basta con su jugador; en 2 vs 2 gana el equipo
+  // del PRIMER jugador de los cuatro que llegue a 100.
+  const candidatos = esUno ? [azul, rojo] : [...azules, ...rojos];
+  for (const jugador of candidatos) {
     if (!jugador || !finite(jugador.cs?.total) || jugador.cs.total < 100) continue;
     if (jugador.team === 1 || jugador.team === 2) {
-      anotarRegla('cs', jugador.team, nombreDeJugador(jugador), jugador.champion || null, state?.meta?.gameTime);
+      anotarRegla('cs', jugador.team,
+        esUno ? nombreDeJugador(jugador) : nombreDe(jugador.team),
+        jugador.champion || null, state?.meta?.gameTime);
     }
     break;
   }
@@ -1213,8 +1302,10 @@ function renderDeck(state, catalog) {
   const players = Array.isArray(state?.players) ? state.players : [];
   // Con menos de diez jugadores no hay presentación que valga… salvo en el
   // 1 vs 1, donde solo hay dos y la presentación es la suya.
+  // Con menos de diez jugadores no hay presentacion que valga… salvo en los
+  // modos cortos, donde son dos (1 vs 1) o cuatro (2 vs 2).
   const hayEquipos = finite(gameTime)
-    && (players.length >= 10 || (modoActual === '1v1' && players.length >= 2));
+    && (players.length >= 10 || (modoActual !== '5v5' && players.length >= 2));
   // La tabla se retira desde el primer segundo y vuelve a los 30.
   const retiene = hayEquipos && gameTime >= 0 && gameTime < DECK_UNTIL;
   if (retiene !== deckHoldsTable) {
@@ -1239,12 +1330,13 @@ function renderDeck(state, catalog) {
     return;
   }
 
-  if (modoActual === '1v1') {
-    // Una ficha por lado, las dos a la vez y durante todo el recorrido: no hay
-    // líneas que presentar de una en una.
-    if (deckRoleKey !== '1v1') {
-      deckRoleKey = '1v1';
-      setText(byId('deck-role-label'), '1 VS 1');
+  if (modoActual !== '5v5') {
+    // En los modos cortos no hay líneas que presentar de una en una: las fichas
+    // salen todas a la vez, con la etiqueta del modo.
+    const clave = modoActual === '1v1' ? '1v1' : '2v2';
+    if (deckRoleKey !== clave) {
+      deckRoleKey = clave;
+      setText(byId('deck-role-label'), modoActual === '1v1' ? '1 VS 1' : '2 VS 2');
       for (const card of container.querySelectorAll('.deck-card')) card.classList.add('is-active');
     }
     setDeckActive(true);
@@ -1833,7 +1925,8 @@ function renderGoldMatchups(bluePlayers, redPlayers) {
     if (row.hidden) return;
     const blueGold = bluePlayer?.gold?.total;
     const redGold = redPlayer?.gold?.total;
-    setText(row.querySelector('small'), modoActual === '1v1' ? '1 VS 1' : (roleLabels[index] || 'LINEA'));
+    setText(row.querySelector('small'),
+      modoActual === '1v1' ? '1 VS 1' : modoActual === '2v2' ? 'VS' : (roleLabels[index] || 'LINEA'));
     const differenceElement = row.querySelector('strong');
     differenceElement.classList.remove('advantage-blue', 'advantage-red');
     // (r82) En el 1 vs 1 el medio de la tabla lleva la diferencia de CS,
@@ -1984,8 +2077,12 @@ function renderTeams(teams) {
 
   const blueTowers = finite(red.towersLost) ? red.towersLost : 11 - numberOr(red.towersRemaining, 11);
   const redTowers = finite(blue.towersLost) ? blue.towersLost : 11 - numberOr(blue.towersRemaining, 11);
-  setText(byId('blue-towers'), blueTowers);
-  setText(byId('red-towers'), redTowers);
+  // En 2 vs 2 la partida se gana con DOS torres, así que el contador enseña el
+  // progreso (0/2, 1/2) en vez del número pelado: el espectador ve cuánto falta.
+  // En 5 vs 5 y en 1 vs 1 se queda como estaba.
+  const marcadorTorres = valor => (modoActual === '2v2' && finite(valor) ? `${valor}/2` : valor);
+  setText(byId('blue-towers'), marcadorTorres(blueTowers));
+  setText(byId('red-towers'), marcadorTorres(redTowers));
 
   // La ventaja de oro se muestra debajo del oro del equipo que la tiene; el
   // otro lado queda sin marca. Si van empatados, no se muestra en ninguno.
@@ -3284,7 +3381,7 @@ export function renderIngameState(state, catalog) {
   avisarVisibilidad();
   setText(byId('game-time'), formatTime(state.meta?.gameTime));
 
-  if (modoActual === '1v1') renderUnoContraUno(state);
+  if (modoActual === '1v1' || modoActual === '2v2') renderModoCorto(state);
 
   renderDragonObjective(state);
   renderSecondaryObjective(state);

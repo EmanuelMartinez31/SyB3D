@@ -5,39 +5,47 @@
       {
         "type": "pick",
         "team": "blue",
-        "champion": "Nocturne",
+        "champion": "Vi",
         "auto": true,
         "role": "JUNGLE",
+        "player": "Josetroll1234XD"
+      },
+      {
+        "type": "pick",
+        "team": "red",
+        "champion": "Xayah",
+        "auto": true,
+        "role": "BOTTOM",
         "player": "LG Eliham"
       },
       {
         "type": "pick",
         "team": "red",
-        "champion": "Qiyana",
+        "champion": "Fiddlesticks",
         "auto": true,
-        "role": "MIDDLE",
-        "player": "MODOLOL"
-      },
-      {
-        "type": "pick",
-        "team": "red",
-        "champion": "Tristana",
-        "auto": true,
-        "role": "BOTTOM",
-        "player": "Reaþer"
-      },
-      {
-        "type": "pick",
-        "team": "blue",
-        "champion": "Xayah",
-        "auto": true,
-        "role": "BOTTOM",
+        "role": "JUNGLE",
         "player": "LG Gus"
       },
       {
         "type": "pick",
         "team": "blue",
-        "champion": "Rakan",
+        "champion": "Ziggs",
+        "auto": true,
+        "role": "BOTTOM",
+        "player": "Kin Crinso "
+      },
+      {
+        "type": "pick",
+        "team": "blue",
+        "champion": "Nautilus",
+        "auto": true,
+        "role": "UTILITY",
+        "player": "7th"
+      },
+      {
+        "type": "pick",
+        "team": "red",
+        "champion": "Braum",
         "auto": true,
         "role": "UTILITY",
         "player": "LG Mr LoverLover"
@@ -45,129 +53,129 @@
       {
         "type": "pick",
         "team": "red",
-        "champion": "Alistar",
+        "champion": "Yone",
         "auto": true,
-        "role": "UTILITY",
-        "player": "Peco Cherez"
-      },
-      {
-        "type": "pick",
-        "team": "red",
-        "champion": "Ornn",
-        "auto": true,
-        "role": "TOP",
-        "player": "WwSantiagowW"
-      },
-      {
-        "type": "pick",
-        "team": "blue",
-        "champion": "Gwen",
-        "auto": true,
-        "role": "TOP",
+        "role": "MIDDLE",
         "player": "LG Yoko"
       },
       {
         "type": "pick",
         "team": "blue",
-        "champion": "Yone",
+        "champion": "Taliyah",
         "auto": true,
         "role": "MIDDLE",
-        "player": "WS Chubby Cat"
+        "player": "Amarillo"
+      },
+      {
+        "type": "pick",
+        "team": "blue",
+        "champion": "Camille",
+        "auto": true,
+        "role": "TOP",
+        "player": "TeddyPicker"
       },
       {
         "type": "pick",
         "team": "red",
-        "champion": "Lillia",
+        "champion": "Urgot",
         "auto": true,
-        "role": "JUNGLE",
-        "player": "MagzyBogues"
+        "role": "TOP",
+        "player": "WS Chubby Cat"
       }
     ],
     "bans": [
       {
         "type": "ban",
         "team": "blue",
-        "champion": "Caitlyn",
+        "champion": "Cho'Gath",
+        "auto": true,
+        "role": "TOP",
+        "player": "Josetroll1234XD"
+      },
+      {
+        "type": "ban",
+        "team": "red",
+        "champion": "Olaf",
         "auto": true,
         "role": "TOP",
         "player": "LG Eliham"
       },
       {
         "type": "ban",
-        "team": "red",
-        "champion": "Fiddlesticks",
+        "team": "blue",
+        "champion": "Wukong",
         "auto": true,
-        "role": "TOP",
-        "player": "WwSantiagowW"
+        "role": "JUNGLE",
+        "player": "Kin Crinso "
       },
       {
         "type": "ban",
-        "team": "blue",
-        "champion": "Braum",
+        "team": "red",
+        "champion": "Caitlyn",
         "auto": true,
         "role": "JUNGLE",
         "player": "LG Gus"
       },
       {
         "type": "ban",
-        "team": "red",
-        "champion": "Sylas",
-        "auto": true,
-        "role": "JUNGLE",
-        "player": "MagzyBogues"
-      },
-      {
-        "type": "ban",
-        "team": "red",
-        "champion": "Locke",
+        "team": "blue",
+        "champion": "Viktor",
         "auto": true,
         "role": "MIDDLE",
-        "player": "Peco Cherez"
+        "player": "7th"
       },
       {
         "type": "ban",
         "team": "red",
-        "champion": "Jayce",
+        "champion": "Lucian",
         "auto": true,
-        "role": "BOTTOM",
-        "player": "WwSantiagowW"
+        "role": "MIDDLE",
+        "player": "LG Mr LoverLover"
       },
       {
         "type": "ban",
-        "team": "blue",
-        "champion": "Mordekaiser",
+        "team": "red",
+        "champion": "Sylas",
         "auto": true,
         "role": "BOTTOM",
         "player": "LG Yoko"
       },
       {
         "type": "ban",
+        "team": "blue",
+        "champion": "Malphite",
+        "auto": true,
+        "role": "BOTTOM",
+        "player": "Amarillo"
+      },
+      {
+        "type": "ban",
         "team": "red",
-        "champion": "Orianna",
+        "champion": "Ambessa",
         "auto": true,
         "role": "UTILITY",
-        "player": "MagzyBogues"
+        "player": "WS Chubby Cat"
       },
       {
         "type": "ban",
         "team": "blue",
-        "champion": "Syndra",
+        "champion": "Renekton",
         "auto": true,
         "role": "UTILITY",
-        "player": "WS Chubby Cat"
+        "player": "TeddyPicker"
       }
     ],
     "info": {
       "tournament": "INTERS 2026",
-      "blue": "Lobos Grises",
-      "red": "ROG Gaming",
-      "blueShort": "LOG",
-      "redShort": "ROG",
-      "blueLogo": "/uploads/red-1795389961368.png",
-      "redLogo": "/uploads/blue-1795389911570.png",
-      "logo": "/uploads/general-1794861248882.png",
-      "sponsorIzquierda": "/uploads/sponsorIzquierda-1794861218432.png",
-      "sponsorDerecha": "/uploads/sponsorDerecha-1794861224638.png",
+      "blue": "NUTRIAS FC",
+      "red": "LOBOS GRISES",
+      "blueShort": "NFC",
+      "redShort": "LBG",
+      "blueLogo": "/uploads/blue-1796007958575.png",
+      "redLogo": "/uploads/red-1796007962651.png",
+      "logo": "/uploads/general-1795894724558.png",
+      "sponsorIzquierda": "/uploads/sponsorIzquierda-1795894905087.png",
+      "sponsorDerecha": "/uploads/sponsorDerecha-1795894913637.png",
       "bg": "",
       "modo": "5v5",
       "baneos": 5,
@@ -199,46 +207,19 @@
       ]
     },
     "history": {
-      "blue": [
-        "Yunara",
-        "Lulu",
-        "Jarvan IV",
-        "Galio",
-        "Viktor"
-      ],
-      "red": [
-        "Cho'Gath",
-        "Jinx",
-        "Thresh",
-        "Renekton",
-        "Viego"
-      ]
+      "blue": [],
+      "red": []
     },
-    "histTeams": {
-      "ROG Gaming": [
-        "Cho'Gath",
-        "Jinx",
-        "Thresh",
-        "Renekton",
-        "Viego"
-      ],
-      "Lobos Grises": [
-        "Yunara",
-        "Lulu",
-        "Jarvan IV",
-        "Galio",
-        "Viktor"
-      ]
-    },
+    "histTeams": {},
     "teamBind": {
-      "ROG Gaming": [
-        "WwSantiagowW",
-        "MagzyBogues",
-        "Peco Cherez",
-        "Reaþer",
-        "MODOLOL"
+      "NUTRIAS FC": [
+        "Josetroll1234XD",
+        "Kin Crinso ",
+        "7th",
+        "Amarillo",
+        "TeddyPicker"
       ],
-      "Lobos Grises": [
+      "LOBOS GRISES": [
         "LG Eliham",
         "LG Gus",
         "LG Mr LoverLover",
@@ -247,20 +228,13 @@
       ]
     },
     "sideTeams": {
-      "blue": "Lobos Grises",
-      "red": "ROG Gaming"
+      "blue": "NUTRIAS FC",
+      "red": "LOBOS GRISES"
     },
     "fearless": true,
     "lcuEnabled": true
   },
-  "seriesRevision": 76,
-  "countedGames": [
-    "LA1-1764581068"
-  ],
-  "pendingWinners": [
-    [
-      "LA1-1764604631",
-      "blue"
-    ]
-  ]
+  "seriesRevision": 88,
+  "countedGames": [],
+  "pendingWinners": []
 }

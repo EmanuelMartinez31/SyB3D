@@ -1238,8 +1238,8 @@ body[data-modo="1v1"] .deck-role-label{font-size:19px;letter-spacing:.18em}
   from{opacity:0;transform:scale(.92) translateY(10px)}
   to{opacity:1;transform:scale(1) translateY(0)}
 }
-/* Solo existe en el 1 vs 1. */
-body:not([data-modo="1v1"]) .victory{display:none!important}
+/* Solo existe en los modos cortos: 1 vs 1 y 2 vs 2. */
+body:not([data-modo="1v1"]):not([data-modo="2v2"]) .victory{display:none!important}
 
 /* ------------------------------------------------------------------
    (r90) La barra de recurso cambia según lo que gaste el campeón.
@@ -1558,3 +1558,101 @@ body.mapa-abierto #deck-intro{
   opacity:0 !important;
   pointer-events:none !important;
 }
+
+/* ==================================================================
+   (r188) 2 VS 2
+   La partida no se gana tirando el nexo, así que la barra de arriba
+   gana la segunda fila con las tres reglas, igual que el 1 vs 1, y la
+   tabla pasa a dos pisos grandes: dos columnas (una por equipo) por
+   dos filas (una por jugador) = cuatro recuadros.
+   Todo cuelga de body[data-modo="2v2"]: el 5 vs 5 no cambia ni un
+   píxel y el 1 vs 1 sigue con sus reglas de arriba.
+   ================================================================== */
+
+body[data-modo="2v2"] .win-rules{display:flex}
+
+/* La barra de arriba: la fila de siempre (94) más la franja de reglas (38).
+   Se ensancha como la del 1 vs 1: con 926 px el nombre del equipo salía
+   cortado ("K…"). Centrada y alineada con la tabla. */
+body[data-modo="2v2"] .topbar{
+  left:460px;
+  width:1000px;
+  height:132px;
+  grid-template-rows:94px 38px;
+  /* El centro se queda con los kills a sus lados. Se le dan 270 px (los 238 de
+     siempre + 32 de aire) para que el número de kills no toque ni el reloj ni
+     las torres del equipo. */
+  grid-template-columns:1fr 280px 1fr;
+  align-content:start;
+}
+/* Aire entre apartados. Con el gap de 4 px que trae la barra, el nombre, el CS,
+   las torres y los kills se tocaban y las torres quedaban pegadas al marcador
+   central. */
+body[data-modo="2v2"] .top-team{gap:16px}
+body[data-modo="2v2"] .top-stat{padding-inline:2px}
+/* Aire entre la columna del equipo y el marcador central: sin esto las torres
+   del lado rojo quedaban pegadas al número de kills. */
+body[data-modo="2v2"] .top-team-blue{padding-right:18px}
+body[data-modo="2v2"] .top-team-red{padding-left:18px}
+/* Y dentro del centro, aire entre el número de kills y el reloj. */
+body[data-modo="2v2"] .game-center{grid-template-columns:54px 1fr 54px;padding:0 14px;column-gap:14px}
+
+/* El nombre del equipo se queda con todo el hueco que sobre: si no, con el CS y
+   la torre al lado se queda en "K…". */
+body[data-modo="2v2"] .team-identity{flex:1 1 auto;min-width:0}
+body[data-modo="2v2"] .team-identity strong{font-size:17px;letter-spacing:.01em}
+/* Sin oro ni emblema en la barra: el oro ya se ve en la tabla y el emblema
+   robaba el sitio que necesita el nombre. Los kills y las torres SÍ se quedan:
+   son dos de las tres formas de ganar. */
+body[data-modo="2v2"] .top-gold-wrap,
+body[data-modo="2v2"] .team-emblem{display:none!important}
+/* El CS sube a la barra: en la tabla del 2 vs 2 cada fila es un jugador. */
+body[data-modo="2v2"] .top-cs{display:flex;flex:0 0 84px;gap:5px}
+body[data-modo="2v2"] .top-cs strong{font-size:20px}
+
+/* La tabla: dos pisos de 104. */
+body[data-modo="2v2"] .scoreboard{
+  left:420px;
+  width:1080px;
+  height:212px;
+}
+body[data-modo="2v2"] .teams-grid{height:210px}
+body[data-modo="2v2"] .player-row,
+body[data-modo="2v2"] .matchup-row{height:104px}
+
+body[data-modo="2v2"] .player-row{
+  grid-template-columns:34px 34px 62px minmax(90px,1fr) 86px 152px;
+  grid-template-areas:'spells runes champion info stats items';
+  gap:3px;
+}
+body[data-modo="2v2"] .team-blue .player-row{
+  grid-template-columns:152px 86px minmax(90px,1fr) 62px 34px 34px;
+  grid-template-areas:'items stats info champion runes spells';
+}
+/* Aquí no hay líneas, así que no hay misiones de línea que enseñar. */
+body[data-modo="2v2"] .player-quest{display:none!important}
+body[data-modo="2v2"] .vision-score{display:none}
+
+/* Iconos y barras, a medio camino entre el 5 vs 5 y el 1 vs 1. */
+body[data-modo="2v2"] .spell-icon,
+body[data-modo="2v2"] .rune-icon{width:34px;height:34px}
+body[data-modo="2v2"] .cooldown{font-size:13px}
+body[data-modo="2v2"] .champion-wrap,
+body[data-modo="2v2"] .champion-icon{width:62px;height:62px}
+body[data-modo="2v2"] .champion-level{min-width:22px;height:20px;font-size:13px}
+body[data-modo="2v2"] .respawn-timer{min-width:28px;height:19px;font-size:14px}
+body[data-modo="2v2"] .player-name{font-size:13px}
+body[data-modo="2v2"] .player-info{gap:3px}
+body[data-modo="2v2"] .resource-bars{max-width:none;gap:2px;padding-bottom:0}
+body[data-modo="2v2"] .bar{height:8px}
+body[data-modo="2v2"] .bar-xp{height:6px}
+body[data-modo="2v2"] .items{grid-template-columns:repeat(4,26px);grid-auto-rows:26px;gap:2px}
+body[data-modo="2v2"] .item-slot{width:26px;height:26px}
+body[data-modo="2v2"] .item-count{font-size:10px}
+
+/* Ni contadores de monstruos ni sus modelos 3D: en el Abismo no hay. */
+body[data-modo="2v2"] .objective-ribbon,
+body[data-modo="2v2"] #voidgrub-alert,
+body[data-modo="2v2"] #baron-alert,
+body[data-modo="2v2"] #herald-alert,
+body[data-modo="2v2"] #dragon-alert{display:none!important}

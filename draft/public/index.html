@@ -379,6 +379,8 @@
   .team-heading span { font: 9px/1 ui-monospace, monospace; letter-spacing: .12em; }
   .team-block.blue .team-heading span { color: var(--blue); }
   .team-block.red .team-heading span { color: var(--red); }
+  .sponsors-block { margin-top: 16px; }
+  .sponsors-block .team-heading { margin-bottom: 10px; }
   .team-fields { display: grid; grid-template-columns: minmax(0, 1fr) 86px; gap: 10px; }
   .logo-row { display: flex; align-items: center; gap: 12px; margin-top: 13px; }
   /* R99 · el logo del torneo va junto a su nombre, arriba de los equipos */
@@ -698,23 +700,23 @@
               <label class="field"><span class="field-label">… o el enlace del logo</span><input id="redLogoUrl" placeholder="https://... (también vale subir el archivo)" onchange="logoPorEnlace('red', this.value)"></label>
             </section>
           </div>
-          <!-- R102 · fuera de la vista: el fondo y los patrocinadores ya no se
-               piden desde aquí. Los campos siguen en la página (ocultos) para que
-               los enlaces que ya están puestos se sigan mandando tal cual al
-               sincronizar y no se pierdan en el draft. -->
-          <div hidden>
-          <details class="advanced">
-            <summary>Fondo y patrocinadores del draft</summary>
-            <div class="form-grid">
-              <label class="field full"><span class="field-label">URL del fondo</span><input id="bgUrl" placeholder="Imagen o video .mp4"><span class="field-hint">Fondo opcional de la escena del draft.</span></label>
+          <!-- R102 · el fondo ya no se pide desde aquí; el campo se queda
+               oculto para no perder el enlace que hubiera al sincronizar.
+               R193 · los patrocinadores vuelven a la vista: es aquí donde se
+               cambian, con archivo o con enlace, como los logos de equipo. -->
+          <div hidden><input id="bgUrl" placeholder="Imagen o video .mp4"></div>
+          <div class="sponsors-block">
+            <div class="team-heading"><h3>Patrocinadores del draft</h3><span>IZQUIERDA · DERECHA</span></div>
+            <div class="team-settings">
+              <section class="team-block">
+                <div class="logo-row"><img id="sponsorIzquierdaPreview" class="team-logo-preview" alt="Patrocinador izquierdo" hidden><label class="field"><span class="field-label">Archivo</span><input id="sponsorIzquierdaFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" onchange="uploadLogo('sponsorIzquierda', this, 'sponsorIzquierdaUrl')"></label></div>
+                <label class="field"><span class="field-label">… o el enlace</span><input id="sponsorIzquierdaUrl" placeholder="https://..." oninput="pintarPatrocinador('sponsorIzquierda')"><span class="field-hint">Va a la izquierda del logo del torneo, en el draft.</span></label>
+              </section>
+              <section class="team-block">
+                <div class="logo-row"><img id="sponsorDerechaPreview" class="team-logo-preview" alt="Patrocinador derecho" hidden><label class="field"><span class="field-label">Archivo</span><input id="sponsorDerechaFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" onchange="uploadLogo('sponsorDerecha', this, 'sponsorDerechaUrl')"></label></div>
+                <label class="field"><span class="field-label">… o el enlace</span><input id="sponsorDerechaUrl" placeholder="https://..." oninput="pintarPatrocinador('sponsorDerecha')"><span class="field-hint">Va a la derecha del logo del torneo, en el draft.</span></label>
+              </section>
             </div>
-          </details>
-          <div class="form-grid">
-            <label class="field"><span class="field-label">Patrocinador izquierdo · enlace</span><input id="sponsorIzquierdaUrl" placeholder="https://..."><span class="field-hint">Va a la izquierda del logo del torneo, en el draft.</span></label>
-            <label class="field"><span class="field-label">Patrocinador izquierdo · archivo</span><input id="sponsorIzquierdaFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" onchange="uploadLogo('sponsorIzquierda', this, 'sponsorIzquierdaUrl')"><span class="field-hint">Las dos formas hacen lo mismo.</span></label>
-            <label class="field"><span class="field-label">Patrocinador derecho · enlace</span><input id="sponsorDerechaUrl" placeholder="https://..."><span class="field-hint">Va a la derecha del logo del torneo, en el draft.</span></label>
-            <label class="field"><span class="field-label">Patrocinador derecho · archivo</span><input id="sponsorDerechaFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" onchange="uploadLogo('sponsorDerecha', this, 'sponsorDerechaUrl')"><span class="field-hint">Las dos formas hacen lo mismo.</span></label>
-          </div>
           </div>
           <div class="form-actions"><p>Los cambios se aplican al draft, ingame y postpartida con la misma acción.</p><button class="primary" onclick="sendInfo()">Sincronizar información</button></div>
         </section>
@@ -1535,6 +1537,16 @@ function pintarLogoGeneral() {
   if (url) img.src = url;
   else img.removeAttribute('src');
 }
+// R193 · vista previa del patrocinador, igual que la del logo de equipo.
+function pintarPatrocinador(lado) {
+  const campo = document.getElementById(`${lado}Url`);
+  const img = document.getElementById(`${lado}Preview`);
+  if (!campo || !img) return;
+  const url = String(campo.value || '').trim();
+  img.hidden = !url;
+  if (url) img.src = url;
+  else img.removeAttribute('src');
+}
 function setLogoPreview(side, url) {
   const image = document.getElementById(`${side}LogoPreview`);
   image.hidden = !url;
@@ -1555,6 +1567,8 @@ function applyInfoToPanel(data) {
   pintarColores(data.tema || null);
   document.getElementById('sponsorIzquierdaUrl').value = data.sponsorIzquierda || '';
   document.getElementById('sponsorDerechaUrl').value = data.sponsorDerecha || '';
+  pintarPatrocinador('sponsorIzquierda');
+  pintarPatrocinador('sponsorDerecha');
   ['blue', 'red'].forEach(side => {
     document.getElementById(`${side}Short`).value = data[`${side}Short`] || '';
     teamLogos[side] = data[`${side}Logo`] || '';
@@ -1583,6 +1597,7 @@ async function uploadLogo(campo, input, inputId) {
       setLogoPreview(campo, result.url);
     }
     if (campo === 'general') pintarLogoGeneral();
+    if (campo === 'sponsorIzquierda' || campo === 'sponsorDerecha') pintarPatrocinador(campo);
     input.value = '';
     sendInfo();
     log(`🖼️ Logo «${campo}» subido y sincronizado (${(file.size / 1024).toFixed(0)} KB)`);
@@ -1680,11 +1695,17 @@ async function savePreset() {
         redShort: document.getElementById('redShort').value,
         blueLogo: teamLogos.blue,
         redLogo: teamLogos.red,
+        // R193 · el logo del torneo y el fondo también son parte del preset.
+        logo: document.getElementById('logoUrl').value.trim(),
+        bg: document.getElementById('bgUrl').value.trim(),
         sponsorIzquierda: document.getElementById('sponsorIzquierdaUrl').value.trim(),
         sponsorDerecha: document.getElementById('sponsorDerechaUrl').value.trim(),
         modo: modoPartida,
         baneos: baneosPartida,
-        tema: temaActual
+        // La paleta que hay puesta. temaActual es null si en esta sesión no se
+        // tocó ningún color, así que se lee de los selectores: si no, se
+        // guardaba «sin tema» y al cargar el preset se perdían los colores.
+        tema: temaActual || leerColores()
       }})
     });
     await loadPresetList(result.preset.id);
@@ -1707,13 +1728,21 @@ function loadSelectedPreset() {
     document.getElementById(`${side}LogoUrl`).value = teamLogos[side];
     setLogoPreview(side, teamLogos[side]);
   });
-  document.getElementById('sponsorIzquierdaUrl').value = data.sponsorIzquierda || '';
-  document.getElementById('sponsorDerechaUrl').value = data.sponsorDerecha || '';
   modoPartida = MODOS_PARTIDA.includes(data.modo) ? data.modo : '5v5';
   baneosPartida = BANEOS_PARTIDA.includes(Number(data.baneos)) ? Number(data.baneos) : 0;
   pintarModoPartida();
+  // R194 · el preset manda. Si no trae logo, fondo, patrocinadores o paleta,
+  // se quedan vacíos / de fábrica: antes se conservaba lo de la sesión anterior
+  // y el draft seguía enseñando el patrocinador que ya no toca.
+  document.getElementById('logoUrl').value = data.logo || '';
+  pintarLogoGeneral();
+  document.getElementById('bgUrl').value = data.bg || '';
+  document.getElementById('sponsorIzquierdaUrl').value = data.sponsorIzquierda || '';
+  document.getElementById('sponsorDerechaUrl').value = data.sponsorDerecha || '';
+  pintarPatrocinador('sponsorIzquierda');
+  pintarPatrocinador('sponsorDerecha');
   pintarColores(data.tema || null);
-  // El logo general y el fondo actuales se conservan; picks y marcador no cambian.
+  // Picks y marcador no cambian.
   sendInfo();
   log(`📂 Preset «${preset.name}» cargado y sincronizado`);
 }

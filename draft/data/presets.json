@@ -9,9 +9,20 @@
       "blueShort": "UPA",
       "redShort": "AMY",
       "blueLogo": "/uploads/blue-1793563196018.png",
-      "redLogo": "/uploads/red-1793563200939.png"
+      "redLogo": "/uploads/red-1793563200939.png",
+      "logo": "https://i.postimg.cc/RZKM7kvN/Gamergrounds-isotipo-Mesa-de-trabajo-1-copia-15.png",
+      "bg": "",
+      "sponsorIzquierda": "",
+      "sponsorDerecha": "",
+      "tema": {
+        "acento": "#e8c77b",
+        "azul": "#3b82f6",
+        "rojo": "#ef4444"
+      },
+      "modo": "5v5",
+      "baneos": 0
     },
-    "updatedAt": "2026-11-01T20:04:43.924Z"
+    "updatedAt": "2026-11-28T19:42:40.459Z"
   },
   {
     "id": "mwilmmy8-y6r9oi",
@@ -23,22 +34,19 @@
       "blueShort": "T2",
       "redShort": "OCE",
       "blueLogo": "/uploads/red-1794793317350.png",
-      "redLogo": "/uploads/blue-1794793264215.png"
+      "redLogo": "/uploads/blue-1794793264215.png",
+      "logo": "/uploads/general-1795894724558.png",
+      "bg": "",
+      "sponsorIzquierda": "/uploads/sponsorIzquierda-1795894905087.png",
+      "sponsorDerecha": "/uploads/sponsorDerecha-1795894913637.png",
+      "tema": {
+        "acento": "#e8c77b",
+        "azul": "#f2e6c8",
+        "rojo": "#840035"
+      },
+      "modo": "2v2",
+      "baneos": 0
     },
-    "updatedAt": "2026-11-16T20:34:44.862Z"
-  },
-  {
-    "id": "mwlb3g3t-a8aq2k",
-    "name": "1 vs 1",
-    "data": {
-      "tournament": "INTERS 2026",
-      "blue": "JUANITO CAMARADA",
-      "red": "ARNULFO PISTOLAS",
-      "blueShort": "",
-      "redShort": "",
-      "blueLogo": "",
-      "redLogo": ""
-    },
-    "updatedAt": "2026-11-17T23:11:11.177Z"
+    "updatedAt": "2026-11-28T19:55:46.862Z"
   }
 ]
